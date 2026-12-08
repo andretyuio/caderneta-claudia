@@ -9,21 +9,21 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
         with:
-          # API 37 e publicado como android-37.0 (versoes menores); build-tools
+          # API 37 e publicada como android-37.0 (versao menor); build-tools
           # 36.0.0 e o minimo do AGP 9.4
           packages: "platforms;android-37.0 build-tools;36.0.0"
 
@@ -31,12 +31,37 @@ jobs:
 
       - run: npx cap sync android
 
+      # Mesma chave em todo build, senao o celular recusa atualizar o app.
+      # Sem chave no repo, o Gradle cria uma nova em ~/.android/debug.keystore.
+      - name: Restaurar a chave de debug
+        run: |
+          mkdir -p ~/.android
+          if [ -f android/debug.keystore ]; then
+            cp android/debug.keystore ~/.android/debug.keystore
+            echo "Chave do repo copiada para ~/.android/debug.keystore"
+          else
+            echo "Sem chave no repo: o Gradle vai gerar uma nova"
+          fi
+
       - name: Build debug APK
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
 
-      - uses: actions/upload-artifact@v4
+      # archive: false sobe o arquivo cru, sem zip. O nome do artefato passa a
+      # ser o nome do arquivo (app-debug.apk).
+      - name: Subir o APK
+        uses: actions/upload-artifact@v7
         with:
-          name: financas-claudia-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          archive: false
+          if-no-files-found: error
+
+      # Primeira execucao: baixe este artefato e commite como
+      # android/debug.keystore para fixar a chave.
+      - name: Subir a chave de debug
+        uses: actions/upload-artifact@v7
+        with:
+          path: ~/.android/debug.keystore
+          archive: false
+          include-hidden-files: true
           if-no-files-found: error

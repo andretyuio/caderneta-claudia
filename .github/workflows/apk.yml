@@ -23,8 +23,9 @@ jobs:
 
       - uses: android-actions/setup-android@v3
         with:
-          # compileSdk 37 e build-tools 36.0.0, os minimos do AGP 9.4
-          packages: "platforms;android-37 build-tools;36.0.0"
+          # API 37 e publicado como android-37.0 (versoes menores); build-tools
+          # 36.0.0 e o minimo do AGP 9.4
+          packages: "platforms;android-37.0 build-tools;36.0.0"
 
       - run: npm ci
 
